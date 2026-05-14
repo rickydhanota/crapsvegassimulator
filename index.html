@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vegas Craps Pro</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --felt: #2d6a4f;
+  --felt-dark: #1b4332;
+  --felt-rim: #1a3c27;
+  --gold: #c9a84c;
+  --gold-light: #f0d060;
+  --red: #cc1111;
+}
+
+body {
+  font-family: 'Georgia', serif;
+  background: radial-gradient(ellipse at center, #0d1b2a 0%, #050d14 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  gap: 10px;
+}
+
+/* ── HUD ── */
+.hud {
+  width: 100%;
+  max-width: 1100px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  background: linear-gradient(135deg, #1a1a2e, #16213e);
+  border: 1px solid #c9a84c44;
+  border-radius: 12px 12px 0 0;
+  gap: 12px;
+}
+
+.hud-section { display: flex; flex-direction: column; align-items: center; }
+.hud-label { font-size: 11px; color: #c9a84c99; letter-spacing: 2px; text-transform: uppercase; }
+.hud-value { font-size: 22px; font-weight: bold; color: #f0d060; text-shadow: 0 0 12px #c9a84c88; }
+
+.title {
+  font-size: 26px;
+  font-weight: bold;
+  letter-spacing: 4px;
+  color: #f0d060;
+  text-shadow: 0 0 20px #c9a84caa, 0 2px 4px #000;
+  text-transform: uppercase;
+}
+
+.stats { display: flex; gap: 16px; }
+.stat { text-align: center; }
+.stat-label { font-size: 10px; color: #aaa; letter-spacing: 1px; }
+.stat-val { font-size: 15px; font-weight: bold; }
+.stat-val.w { color: #52b788; }
+.stat-val.l { color: #e63946; }
+.stat-val.p { color: #adb5bd; }
+
+.tips-toggle {
+  background: linear-gradient(135deg, #c9a84c, #8b6914);
+  border: none; color: #1a1200;
+  font-family: 'Georgia', serif; font-size: 13px; font-weight: bold;
+  padding: 6px 14px; border-radius: 20px; cursor: pointer;
+  letter-spacing: 1px; transition: all 0.2s; white-space: nowrap;
+}
+.tips-toggle:hover { background: linear-gradient(135deg, #f0d060, #c9a84c); transform: scale(1.05); }
+
+/* ── Main layout ── */
+.main-layout {
+  width: 100%;
+  max-width: 1100px;
+  display: flex;
+  gap: 10px;
+}
+
+/* ── Table ── */
+.table-wrap {
+  flex: 1;
+  background: radial-gradient(ellipse 90% 80% at 50% 40%, #2d6a4f 0%, #1b4332 60%, #0f2a1e 100%);
+  border: 6px solid #8B6914;
+  border-top: none;
+  border-radius: 0 0 40px 40px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.8), inset 0 0 80px rgba(0,0,0,0.25);
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+
+.table-wrap::before {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 0 0 35px 35px;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px),
+    repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  pointer-events: none;
+}
+
+/* ── Puck ── */
+.puck-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 6px 0;
+}
+
+.puck {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: bold; letter-spacing: 1px;
+  transition: all 0.4s;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+  position: relative;
+  z-index: 2;
+}
+
+.puck.off {
+  background: radial-gradient(circle at 35% 35%, #555, #222);
+  color: #aaa;
+  border: 3px solid #888;
+}
+
+.puck.on {
+  background: radial-gradient(circle at 35% 35%, #ffffff, #dddddd);
+  color: #111;
+  border: 3px solid #eee;
+  box-shadow: 0 0 20px rgba(255,255,255,0.5), 0 3px 10px rgba(0,0,0,0.6);
+}
+
+.puck-label { font-size: 11px; color: rgba(255,255,255,0.5); letter-spacing: 2px; text-transform: uppercase; }
+.point-num { font-size: 28px; font-weight: bold; color: #f0d060; text-shadow: 0 0 15px #c9a84caa; min-width: 40px; text-align: center; }
+
+/* ── Dice display ── */
+.dice-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.dice-pair {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.die {
+  width: 70px; height: 70px;
+  background: linear-gradient(145deg, #ffffff, #e0e0e0);
+  border-radius: 14px;
+  box-shadow: 3px 3px 8px rgba(0,0,0,0.6), inset -2px -2px 4px rgba(0,0,0,0.1);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 8px;
+  gap: 2px;
+  transition: transform 0.1s;
+}
+
+.die.rolling { animation: diceRoll 0.5s ease-out; }
+
+@keyframes diceRoll {
+  0%   { transform: rotate(0deg) scale(1); }
+  25%  { transform: rotate(-15deg) scale(1.1); }
+  75%  { transform: rotate(15deg) scale(1.1); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.pip {
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  background: #111;
+  display: none;
+}
+
+.pip.show { display: block; }
+
+.roll-total {
+  font-size: 42px; font-weight: bold;
+  color: #f0d060;
+  text-shadow: 0 0 20px #c9a84caa;
+  min-width: 60px; text-align: center;
+}
+
+.roll-label {
+  font-size: 12px; color: rgba(255,255,255,0.5);
+  letter-spacing: 2px; text-transform: uppercase;
+  text-align: center;
+}
+
+.roll-result-badge {
+  font-size: 18px; font-weight: bold;
+  padding: 4px 16px; border-radius: 20px;
+  min-width: 120px; text-align: center;
+  transition: all 0.3s;
+  min-height: 34px;
+}
+
+.roll-result-badge.natural { background: linear-gradient(135deg, #52b788, #2d6a4f); color: #fff; }
+.roll-result-badge.craps   { background: linear-gradient(135deg, #e63946, #9b1c26); color: #fff; }
+.roll-result-badge.point   { background: linear-gradient(135deg, #74b3ce, #4a90b5); color: #fff; }
+.roll-result-badge.winner  { background: linear-gradient(135deg, #f0d060, #c9a84c); color: #1a1200; }
+.roll-result-badge.loser   { background: linear-gradient(135deg, #e63946, #9b1c26); color: #fff; }
+.roll-result-badge.seven-out { background: linear-gradient(135deg, #e63946, #9b1c26); color: #fff; }
+.roll-result-badge.empty   { background: transparent; }
+
+/* ── Betting grid ── */
+.betting-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.bet-zone {
+  background: rgba(0,0,0,0.3);
+  border: 2px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+}
+
+.bet-zone:hover:not(.disabled) {
+  border-color: #c9a84c;
+  background: rgba(201,168,76,0.1);
+}
+
+.bet-zone.has-bet { border-color: #f0d060aa; background: rgba(240,208,96,0.08); }
+.bet-zone.disabled { opacity: 0.4; cursor: not-allowed; }
+.bet-zone.winning-flash { animation: winFlash 0.6s ease; }
+.bet-zone.losing-flash  { animation: loseFlash 0.6s ease; }
+
+@keyframes winFlash {
+  0%,100% { border-color: #f0d060aa; }
+  50% { border-color: #52b788; background: rgba(82,183,136,0.25); }
+}
+@keyframes loseFlash {
+  0%,100% { border-color: #f0d060aa; }
+  50% { border-color: #e63946; background: rgba(230,57,70,0.25); }
+}
+
+.bet-zone-name {
+  font-size: 12px; font-weight: bold; letter-spacing: 1px;
+  color: #f0d060; text-transform: uppercase;
+}
+
+.bet-zone-odds {
+  font-size: 10px; color: rgba(255,255,255,0.5); letter-spacing: 1px;
+}
+
+.bet-zone-desc {
+  font-size: 10px; color: rgba(255,255,255,0.35); line-height: 1.4;
+}
+
+.bet-zone-amount {
+  font-size: 18px; font-weight: bold; color: #fff;
+  min-height: 24px;
+}
+
+.bet-zone-amount.active { color: #f0d060; }
+
+/* chip stack visual */
+.chip-stack-mini {
+  position: absolute; top: 8px; right: 8px;
+  display: flex; flex-direction: column-reverse; gap: -2px;
+}
+
+.chip-mini {
+  width: 24px; height: 8px; border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+
+/* ── Sidebar panel ── */
+.sidebar {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ── Tips panel ── */
+.tips-panel {
+  background: linear-gradient(135deg, #0d1b2a, #16213e);
+  border: 1px solid #c9a84c55;
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tips-panel.hidden { display: none; }
+
+.tip-heading {
+  font-size: 10px; letter-spacing: 2px;
+  color: #c9a84caa; text-transform: uppercase; margin-bottom: 4px;
+}
+
+.tip-action {
+  font-size: 20px; font-weight: bold; margin-bottom: 2px;
+}
+.tip-action.good  { color: #52b788; }
+.tip-action.ok    { color: #f4a261; }
+.tip-action.avoid { color: #e63946; }
+.tip-action.neutral { color: #74b3ce; }
+
+.tip-reason { font-size: 12px; color: #ccc; line-height: 1.5; }
+
+.odds-row {
+  display: flex; justify-content: space-between;
+  font-size: 11px; color: #aaa;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  padding-top: 8px;
+}
+
+.odds-label { color: rgba(255,255,255,0.5); }
+.odds-val { color: #f0d060; font-weight: bold; }
+
+/* ── Log ── */
+.log-panel {
+  background: linear-gradient(135deg, #0d1b2a, #16213e);
+  border: 1px solid #c9a84c33;
+  border-radius: 10px;
+  padding: 12px;
+  flex: 1;
+  min-height: 180px;
+  max-height: 340px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.log-entry {
+  font-size: 11px; color: #aaa; line-height: 1.5;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  padding-bottom: 3px;
+}
+.log-entry.win  { color: #52b788; }
+.log-entry.lose { color: #e63946; }
+.log-entry.info { color: #74b3ce; }
+.log-entry.roll { color: #f0d060; }
+
+/* ── Chip bar & actions ── */
+.bottom-area {
+  width: 100%;
+  max-width: 1100px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chip-bar {
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px; flex-wrap: wrap;
+  background: linear-gradient(135deg, #1a1a2e, #16213e);
+  border: 1px solid #c9a84c33;
+  border-radius: 10px;
+  padding: 10px 16px;
+}
+
+.chip {
+  width: 52px; height: 52px; border-radius: 50%; border: none;
+  cursor: pointer; font-family: 'Georgia', serif; font-size: 12px; font-weight: bold;
+  transition: all 0.15s; position: relative;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.chip:hover:not(:disabled) { transform: translateY(-4px); box-shadow: 0 7px 0 rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2); }
+.chip:disabled { opacity: 0.4; cursor: not-allowed; }
+.chip-1   { background: radial-gradient(circle at 35% 35%, #e9ecef, #adb5bd); color: #333; border: 3px dashed #999; }
+.chip-5   { background: radial-gradient(circle at 35% 35%, #ff6b6b, #cc0000); color: #fff; border: 3px dashed #ff9999; }
+.chip-25  { background: radial-gradient(circle at 35% 35%, #69db7c, #2f9e44); color: #fff; border: 3px dashed #8ce99a; }
+.chip-100 { background: radial-gradient(circle at 35% 35%, #495057, #212529); color: #fff; border: 3px dashed #868e96; }
+.chip-500 { background: radial-gradient(circle at 35% 35%, #d0bfff, #7950f2); color: #fff; border: 3px dashed #b197fc; }
+.chip.selected { box-shadow: 0 0 0 3px #f0d060, 0 5px 0 rgba(0,0,0,0.4); transform: translateY(-3px); }
+
+.chip-label { font-size: 10px; color: rgba(255,255,255,0.5); letter-spacing: 1px; margin-left: 4px; }
+
+.actions {
+  display: flex; justify-content: center; align-items: center;
+  gap: 10px; flex-wrap: wrap;
+  background: linear-gradient(135deg, #1a1a2e, #16213e);
+  border: 1px solid #c9a84c33;
+  border-radius: 10px;
+  padding: 10px 16px;
+}
+
+.btn {
+  padding: 10px 22px; border: none; border-radius: 8px;
+  font-family: 'Georgia', serif; font-size: 14px; font-weight: bold;
+  letter-spacing: 1px; cursor: pointer; transition: all 0.15s;
+  text-transform: uppercase; min-width: 90px;
+}
+.btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.btn-roll    { background: linear-gradient(135deg, #f0d060, #c9a84c); color: #1a1200; font-size: 16px; min-width: 120px; }
+.btn-clear   { background: linear-gradient(135deg, #555, #333); color: #ccc; }
+.btn-reset   { background: linear-gradient(135deg, #e63946, #9b1c26); color: #fff; }
+.btn-maxodds { background: linear-gradient(135deg, #74b3ce, #4a90b5); color: #fff; }
+
+/* ── Number bet zones (come bets) ── */
+.number-bets {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  position: relative; z-index: 1;
+}
+
+.num-bet-zone {
+  background: rgba(0,0,0,0.3);
+  border: 2px solid rgba(255,255,255,0.10);
+  border-radius: 8px;
+  padding: 6px 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.num-bet-zone:hover:not(.disabled) {
+  border-color: #c9a84c;
+  background: rgba(201,168,76,0.1);
+}
+.num-bet-zone.has-bet { border-color: #f0d060aa; }
+.num-bet-zone.disabled { opacity: 0.4; cursor: not-allowed; }
+.num-bet-zone.is-point { border-color: #74b3ceaa; background: rgba(116,179,206,0.1); }
+.num-bet-zone.winning-flash { animation: winFlash 0.6s ease; }
+.num-bet-zone.losing-flash  { animation: loseFlash 0.6s ease; }
+
+.num-label { font-size: 16px; font-weight: bold; color: #f0d060; }
+.num-odds  { font-size: 9px; color: rgba(255,255,255,0.4); }
+.num-bet-amount { font-size: 12px; font-weight: bold; color: #fff; min-height: 16px; }
+
+/* ── How to play modal ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.8);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  display: none;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: linear-gradient(135deg, #0d1b2a, #16213e);
+  border: 2px solid #c9a84c55;
+  border-radius: 16px;
+  padding: 28px 32px;
+  max-width: 680px;
+  width: 95%;
+  max-height: 85vh;
+  overflow-y: auto;
+  color: #ccc;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.modal h2 { color: #f0d060; font-size: 22px; letter-spacing: 3px; margin-bottom: 16px; text-align: center; }
+.modal h3 { color: #74b3ce; font-size: 14px; letter-spacing: 2px; margin: 14px 0 6px; text-transform: uppercase; }
+.modal p  { margin-bottom: 8px; }
+.modal ul { padding-left: 20px; margin-bottom: 8px; }
+.modal li { margin-bottom: 4px; }
+.modal .highlight { color: #f0d060; font-weight: bold; }
+.modal .good    { color: #52b788; }
+.modal .bad     { color: #e63946; }
+.modal .btn-close {
+  display: block; margin: 20px auto 0;
+  background: linear-gradient(135deg, #c9a84c, #8b6914);
+  border: none; color: #1a1200;
+  font-family: 'Georgia', serif; font-size: 14px; font-weight: bold;
+  padding: 10px 30px; border-radius: 20px; cursor: pointer;
+}
+
+.section-divider {
+  height: 1px; background: rgba(201,168,76,0.2); margin: 12px 0;
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: #c9a84c55; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="hud-section">
+    <span class="hud-label">Bankroll</span>
+    <span class="hud-value" id="bankroll">$1,000</span>
+  </div>
+  <div>
+    <div class="title">Vegas Craps</div>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Wins</div>
+      <div class="stat-val w" id="stat-wins">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Losses</div>
+      <div class="stat-val l" id="stat-losses">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Rolls</div>
+      <div class="stat-val p" id="stat-rolls">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Net P&L</div>
+      <div class="stat-val p" id="stat-pnl">$0</div>
+    </div>
+  </div>
+  <button class="tips-toggle" onclick="toggleTips()">Strategy Tips</button>
+  <button class="tips-toggle" style="background:linear-gradient(135deg,#74b3ce,#4a90b5);color:#fff;" onclick="openModal()">How To Play</button>
+</div>
+
+<!-- Main layout -->
+<div class="main-layout">
+
+  <!-- Table -->
+  <div class="table-wrap">
+
+    <!-- Puck + Roll result -->
+    <div class="puck-area">
+      <div class="puck off" id="puck">OFF</div>
+      <span class="puck-label">Point:</span>
+      <span class="point-num" id="point-display">—</span>
+      <div style="flex:1"></div>
+      <div style="text-align:center">
+        <div class="roll-result-badge empty" id="roll-badge"></div>
+      </div>
+    </div>
+
+    <!-- Dice -->
+    <div class="dice-area">
+      <div class="dice-pair">
+        <div class="die" id="die1">
+          <!-- 9 pip positions: top-left, top-center, top-right, mid-left, center, mid-right, bot-left, bot-center, bot-right -->
+          <div class="pip" id="d1p1"></div><div class="pip" id="d1p2"></div><div class="pip" id="d1p3"></div>
+          <div class="pip" id="d1p4"></div><div class="pip" id="d1p5"></div><div class="pip" id="d1p6"></div>
+          <div class="pip" id="d1p7"></div><div class="pip" id="d1p8"></div><div class="pip" id="d1p9"></div>
+        </div>
+        <div class="die" id="die2">
+          <div class="pip" id="d2p1"></div><div class="pip" id="d2p2"></div><div class="pip" id="d2p3"></div>
+          <div class="pip" id="d2p4"></div><div class="pip" id="d2p5"></div><div class="pip" id="d2p6"></div>
+          <div class="pip" id="d2p7"></div><div class="pip" id="d2p8"></div><div class="pip" id="d2p9"></div>
+        </div>
+      </div>
+      <div style="text-align:center">
+        <div class="roll-label">Total</div>
+        <div class="roll-total" id="roll-total">—</div>
+      </div>
+    </div>
+
+    <!-- Main bets grid -->
+    <div class="betting-grid">
+      <!-- Pass Line -->
+      <div class="bet-zone" id="zone-passline" onclick="placeBet('passline')">
+        <div class="bet-zone-name">Pass Line</div>
+        <div class="bet-zone-odds">Pays 1:1 &nbsp;|&nbsp; House Edge 1.41%</div>
+        <div class="bet-zone-desc">
+          <strong style="color:#52b788">WIN:</strong> Roll a 7 or 11 on the come-out. Or, once a point is set, roll that same point number again before a 7.<br>
+          <strong style="color:#e63946">LOSE:</strong> Roll a 2, 3, or 12 on the come-out. Or, once a point is set, roll a 7 before hitting the point.
+        </div>
+        <div class="bet-zone-amount" id="amt-passline">—</div>
+      </div>
+
+      <!-- Don't Pass -->
+      <div class="bet-zone" id="zone-dontpass" onclick="placeBet('dontpass')">
+        <div class="bet-zone-name">Don't Pass</div>
+        <div class="bet-zone-odds">Pays 1:1 &nbsp;|&nbsp; House Edge 1.36%</div>
+        <div class="bet-zone-desc">
+          <strong style="color:#52b788">WIN:</strong> Roll a 2 or 3 on the come-out. Or, once a point is set, roll a 7 before the point (opposite of Pass Line).<br>
+          <strong style="color:#e63946">LOSE:</strong> Roll a 7 or 11 on the come-out. Or, once a point is set, roll the point before a 7.<br>
+          <strong style="color:#f0d060">PUSH:</strong> Roll a 12 on the come-out — your bet is returned, no winner.
+        </div>
+        <div class="bet-zone-amount" id="amt-dontpass">—</div>
+      </div>
+
+      <!-- Pass Odds -->
+      <div class="bet-zone disabled" id="zone-passodds" onclick="placeBet('passodds')">
+        <div class="bet-zone-name">Pass Odds</div>
+        <div class="bet-zone-odds">True Odds &nbsp;|&nbsp; House Edge 0%</div>
+        <div class="bet-zone-desc">
+          An extra bet placed behind your Pass Line <em>after</em> a point is set. The only bet in the casino with zero house edge — the casino pays you true mathematical odds.<br>
+          <strong style="color:#52b788">WIN:</strong> Point rolls before a 7 (same as Pass Line). Pays 2:1 on 4/10, 3:2 on 5/9, 6:5 on 6/8.<br>
+          <strong style="color:#e63946">LOSE:</strong> A 7 rolls before the point.
+        </div>
+        <div class="bet-zone-amount" id="amt-passodds">—</div>
+      </div>
+
+      <!-- Don't Pass Odds -->
+      <div class="bet-zone disabled" id="zone-dontpassodds" onclick="placeBet('dontpassodds')">
+        <div class="bet-zone-name">Don't Pass Odds</div>
+        <div class="bet-zone-odds">True Odds (Lay) &nbsp;|&nbsp; House Edge 0%</div>
+        <div class="bet-zone-desc">
+          Extra bet behind your Don't Pass after a point is set. Also zero house edge, but you're laying odds — you bet more to win less.<br>
+          <strong style="color:#52b788">WIN:</strong> A 7 rolls before the point. Pays 1:2 on 4/10, 2:3 on 5/9, 5:6 on 6/8.<br>
+          <strong style="color:#e63946">LOSE:</strong> The point rolls before a 7.
+        </div>
+        <div class="bet-zone-amount" id="amt-dontpassodds">—</div>
+      </div>
+
+      <!-- Come Bet -->
+      <div class="bet-zone disabled" id="zone-come" onclick="placeBet('come')">
+        <div class="bet-zone-name">Come Bet</div>
+        <div class="bet-zone-odds">Pays 1:1 &nbsp;|&nbsp; House Edge 1.41%</div>
+        <div class="bet-zone-desc">
+          Works exactly like a fresh Pass Line bet, but placed mid-game after a point is already set. The very next roll becomes your personal come-out.<br>
+          <strong style="color:#52b788">WIN:</strong> Next roll is 7 or 11. Or, if a Come point is set, that number rolls again before a 7.<br>
+          <strong style="color:#e63946">LOSE:</strong> Next roll is 2, 3, or 12. Or, once a Come point is set, a 7 rolls first.
+        </div>
+        <div class="bet-zone-amount" id="amt-come">—</div>
+      </div>
+
+      <!-- Field Bet -->
+      <div class="bet-zone" id="zone-field" onclick="placeBet('field')">
+        <div class="bet-zone-name">Field Bet</div>
+        <div class="bet-zone-odds">2&amp;12 pay 2:1 &nbsp;|&nbsp; House Edge 5.56%</div>
+        <div class="bet-zone-desc">
+          A one-roll bet that settles immediately on the very next roll — no point phase involved.<br>
+          <strong style="color:#52b788">WIN:</strong> Roll 2, 3, 4, 9, 10, 11, or 12. (2 and 12 pay double — 2:1.)<br>
+          <strong style="color:#e63946">LOSE:</strong> Roll 5, 6, 7, or 8. These four numbers cover 20 of 36 outcomes — the house wins more often than it looks.
+        </div>
+        <div class="bet-zone-amount" id="amt-field">—</div>
+      </div>
+    </div>
+
+    <!-- Place bets (point numbers) -->
+    <div style="font-size:10px;color:rgba(255,255,255,0.4);letter-spacing:2px;text-transform:uppercase;text-align:center;position:relative;z-index:1;">
+      Place Bets — Available after point is set
+    </div>
+    <div class="number-bets" id="number-bets">
+      <div class="num-bet-zone disabled" data-num="4" onclick="placeNumBet(4)">
+        <div class="num-label">4</div>
+        <div class="num-odds">Pays 9:5</div>
+        <div class="num-bet-amount" id="amt-place4">—</div>
+      </div>
+      <div class="num-bet-zone disabled" data-num="5" onclick="placeNumBet(5)">
+        <div class="num-label">5</div>
+        <div class="num-odds">Pays 7:5</div>
+        <div class="num-bet-amount" id="amt-place5">—</div>
+      </div>
+      <div class="num-bet-zone disabled" data-num="6" onclick="placeNumBet(6)">
+        <div class="num-label">6</div>
+        <div class="num-odds">Pays 7:6</div>
+        <div class="num-bet-amount" id="amt-place6">—</div>
+      </div>
+      <div class="num-bet-zone disabled" data-num="8" onclick="placeNumBet(8)">
+        <div class="num-label">8</div>
+        <div class="num-odds">Pays 7:6</div>
+        <div class="num-bet-amount" id="amt-place8">—</div>
+      </div>
+      <div class="num-bet-zone disabled" data-num="9" onclick="placeNumBet(9)">
+        <div class="num-label">9</div>
+        <div class="num-odds">Pays 7:5</div>
+        <div class="num-bet-amount" id="amt-place9">—</div>
+      </div>
+      <div class="num-bet-zone disabled" data-num="10" onclick="placeNumBet(10)">
+        <div class="num-label">10</div>
+        <div class="num-odds">Pays 9:5</div>
+        <div class="num-bet-amount" id="amt-place10">—</div>
+      </div>
+    </div>
+
+  </div><!-- /table-wrap -->
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <!-- Tips panel -->
+    <div class="tips-panel" id="tips-panel">
+      <div>
+        <div class="tip-heading">Strategy Advisor</div>
+        <div class="tip-action good" id="tip-action">Welcome</div>
+        <div class="tip-reason" id="tip-reason">Start by selecting a chip and placing a Pass Line or Don't Pass bet. Then roll the dice!</div>
+      </div>
+      <div class="section-divider"></div>
+      <div>
+        <div class="tip-heading">Current Odds</div>
+        <div class="odds-row">
+          <span class="odds-label">Phase</span>
+          <span class="odds-val" id="odds-phase">Come-Out</span>
+        </div>
+        <div class="odds-row">
+          <span class="odds-label">Win Prob</span>
+          <span class="odds-val" id="odds-winprob">—</span>
+        </div>
+        <div class="odds-row">
+          <span class="odds-label">Bets Riding</span>
+          <span class="odds-val" id="odds-bets-riding">$0</span>
+        </div>
+        <div class="odds-row">
+          <span class="odds-label">Expected Return</span>
+          <span class="odds-val" id="odds-ev">—</span>
+        </div>
+      </div>
+      <div class="section-divider"></div>
+      <div>
+        <div class="tip-heading">Decision Analysis</div>
+        <div class="tip-reason" id="analysis-text" style="color:#aaa;font-size:11px;line-height:1.6;">Make a bet to see real-time analysis of your decisions.</div>
+      </div>
+    </div>
+
+    <!-- Roll log -->
+    <div class="log-panel" id="roll-log">
+      <div style="font-size:10px;color:#c9a84c99;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;">Roll History</div>
+    </div>
+
+  </div><!-- /sidebar -->
+
+</div><!-- /main-layout -->
+
+<!-- Bottom controls -->
+<div class="bottom-area">
+  <div class="chip-bar">
+    <span class="chip-label">Chip:</span>
+    <button class="chip chip-1"   onclick="selectChip(1)"   id="chip-1">$1</button>
+    <button class="chip chip-5"   onclick="selectChip(5)"   id="chip-5">$5</button>
+    <button class="chip chip-25"  onclick="selectChip(25)"  id="chip-25">$25</button>
+    <button class="chip chip-100" onclick="selectChip(100)" id="chip-100">$100</button>
+    <button class="chip chip-500" onclick="selectChip(500)" id="chip-500">$500</button>
+  </div>
+  <div class="actions">
+    <button class="btn btn-roll" id="btn-roll" onclick="rollDice()">Roll</button>
+    <button class="btn btn-maxodds" id="btn-maxodds" onclick="addMaxOdds()" disabled>Max Odds</button>
+    <button class="btn btn-clear" onclick="clearBets()">Clear Bets</button>
+    <button class="btn btn-reset" onclick="resetGame()">New Game</button>
+  </div>
+</div>
+
+<!-- How To Play Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h2>How To Play Craps</h2>
+
+    <h3>The Basics</h3>
+    <p>Craps is a dice game where players bet on the outcome of a roll (or series of rolls). One player — the <span class="highlight">shooter</span> — rolls two dice. Everyone bets on the result.</p>
+
+    <h3>Phase 1: The Come-Out Roll</h3>
+    <p>Every round starts with a <span class="highlight">come-out roll</span>. The puck is OFF.</p>
+    <ul>
+      <li><span class="good">Natural (7 or 11):</span> Pass Line wins immediately. Don't Pass loses.</li>
+      <li><span class="bad">Craps (2, 3, or 12):</span> Pass Line loses. Don't Pass wins on 2 or 3, pushes on 12.</li>
+      <li><span class="highlight">Point (4,5,6,8,9,10):</span> That number becomes the Point. Puck goes ON. Phase 2 begins.</li>
+    </ul>
+
+    <h3>Phase 2: Point Phase</h3>
+    <p>The shooter keeps rolling. The puck is ON showing the point number.</p>
+    <ul>
+      <li><span class="good">Point rolls again:</span> Pass Line wins! Don't Pass loses. New come-out begins.</li>
+      <li><span class="bad">Seven-Out (7 rolls):</span> Pass Line loses. Don't Pass wins. Round ends — new shooter.</li>
+      <li>Any other number: roll again (no result for Pass/Don't Pass).</li>
+    </ul>
+
+    <div class="section-divider"></div>
+    <h3>The Best Bets</h3>
+    <ul>
+      <li><span class="good">Pass Line (1.41% edge)</span> — The fundamental bet. Always start here.</li>
+      <li><span class="good">Pass Line + Odds (0% edge on Odds)</span> — Once a point is set, back it with full odds. This dilutes the overall house edge dramatically. Taking 3-4-5x odds drops effective edge to ~0.37%.</li>
+      <li><span class="good">Don't Pass (1.36% edge)</span> — Slightly better than Pass, but you're betting against the table. Socially unusual in a casino.</li>
+      <li><span class="good">Place 6 or 8 (1.52% edge)</span> — Best place bets. Pays 7:6, so always bet in multiples of $6.</li>
+    </ul>
+
+    <h3>Bets To Avoid</h3>
+    <ul>
+      <li><span class="bad">Field Bet (5.56% edge)</span> — Looks attractive, very bad odds long-term.</li>
+      <li><span class="bad">Any 7 (16.67% edge)</span> — Worst bet on the table. Never take it.</li>
+      <li><span class="bad">Hardways (9-11% edge)</span> — Fun to watch, terrible to bet.</li>
+      <li><span class="bad">Proposition Bets (11-17% edge)</span> — One-roll sucker bets.</li>
+    </ul>
+
+    <div class="section-divider"></div>
+    <h3>Recommended Strategy</h3>
+    <ol style="padding-left:20px;">
+      <li>Bet the <span class="highlight">Pass Line</span> on come-out.</li>
+      <li>Once point is set, take <span class="highlight">full odds</span> behind it (3-4-5x).</li>
+      <li>Optionally add <span class="highlight">Place 6 and/or 8</span> if the point is not 6 or 8.</li>
+      <li>Avoid Field bets and proposition bets.</li>
+      <li>Set a loss limit — craps is high variance.</li>
+    </ol>
+
+    <div class="section-divider"></div>
+    <h3>True Odds (Pass Line Odds Payouts)</h3>
+    <ul>
+      <li>Point 4 or 10: pays <span class="highlight">2:1</span></li>
+      <li>Point 5 or 9: pays <span class="highlight">3:2</span></li>
+      <li>Point 6 or 8: pays <span class="highlight">6:5</span></li>
+    </ul>
+
+    <button class="btn-close" onclick="closeModal()">Got It — Let's Play!</button>
+  </div>
+</div>
+
+<script>
+// ── State ──
+const state = {
+  bankroll: 1000,
+  selectedChip: 25,
+  phase: 'comeout', // 'comeout' | 'point'
+  point: null,
+  bets: {
+    passline: 0,
+    dontpass: 0,
+    passodds: 0,
+    dontpassodds: 0,
+    come: 0,
+    field: 0,
+    place: { 4:0, 5:0, 6:0, 8:0, 9:0, 10:0 }
+  },
+  comePoint: null, // where a come bet travels to
+  lastRoll: null,
+  lastD1: null,
+  lastD2: null,
+  wins: 0,
+  losses: 0,
+  rolls: 0,
+  netPnl: 0,
+  tipsVisible: true,
+};
+
+// ── Dice pip layouts ──
+// positions: 1=TL,2=TC,3=TR,4=ML,5=C,6=MR,7=BL,8=BC,9=BR
+const PIP_MAP = {
+  1: [5],
+  2: [1,9],
+  3: [1,5,9],
+  4: [1,3,7,9],
+  5: [1,3,5,7,9],
+  6: [1,3,4,6,7,9]
+};
+
+function renderDie(dieId, value) {
+  for(let i=1;i<=9;i++) document.getElementById(dieId+'p'+i).classList.remove('show');
+  if(!value) return;
+  (PIP_MAP[value]||[]).forEach(p => document.getElementById(dieId+'p'+p).classList.add('show'));
+}
+
+// ── Init ──
+renderDie('d1',null); renderDie('d2',null);
+selectChip(25);
+updateUI();
+
+// ── Chip selection ──
+function selectChip(val) {
+  state.selectedChip = val;
+  [1,5,25,100,500].forEach(v => document.getElementById('chip-'+v).classList.toggle('selected', v===val));
+}
+
+// ── Bet placement ──
+function placeBet(type) {
+  const chip = state.selectedChip;
+  if(state.bankroll < chip) { logEntry('Not enough bankroll!','lose'); return; }
+
+  // availability checks
+  if(type==='passline' || type==='dontpass') {
+    if(state.phase==='point') { logEntry('Pass/Don\'t Pass only available on come-out roll.','info'); return; }
+  }
+  if(type==='passodds') {
+    if(state.phase!=='point'||state.bets.passline===0) { logEntry('Place a Pass Line bet first and wait for a point.','info'); return; }
+    // max odds: 3x on 4/10, 4x on 5/9, 5x on 6/8
+    const maxOddsMultiplier = maxOddsFor(state.point);
+    if(state.bets.passodds + chip > state.bets.passline * maxOddsMultiplier) {
+      logEntry(`Max odds for point ${state.point} is ${maxOddsMultiplier}x your Pass Line bet ($${state.bets.passline * maxOddsMultiplier}).`,'info'); return;
+    }
+  }
+  if(type==='dontpassodds') {
+    if(state.phase!=='point'||state.bets.dontpass===0) { logEntry('Place a Don\'t Pass bet first and wait for a point.','info'); return; }
+    const maxOddsMultiplier = maxOddsFor(state.point);
+    if(state.bets.dontpassodds + chip > state.bets.dontpass * maxOddsMultiplier) {
+      logEntry(`Max lay odds for point ${state.point} is ${maxOddsMultiplier}x.`,'info'); return;
+    }
+  }
+  if(type==='come') {
+    if(state.phase!=='point') { logEntry('Come bets only available after a point is set.','info'); return; }
+    if(state.bets.come > 0 && !state.comePoint) { logEntry('You already have a come bet in transit.','info'); return; }
+  }
+
+  state.bankroll -= chip;
+  state.bets[type] += chip;
+  logEntry(`Placed $${chip} on ${betName(type)}.`,'info');
+  updateUI();
+  updateTips();
+}
+
+function placeNumBet(num) {
+  if(state.phase !== 'point') { logEntry('Place bets available after point is set.','info'); return; }
+  const chip = state.selectedChip;
+  if(state.bankroll < chip) { logEntry('Not enough bankroll!','lose'); return; }
+  state.bankroll -= chip;
+  state.bets.place[num] += chip;
+  logEntry(`Placed $${chip} on Place ${num}.`,'info');
+  updateUI();
+  updateTips();
+}
+
+function maxOddsFor(point) {
+  if(point===4||point===10) return 3;
+  if(point===5||point===9)  return 4;
+  if(point===6||point===8)  return 5;
+  return 1;
+}
+
+function addMaxOdds() {
+  if(state.phase!=='point') return;
+  if(state.bets.passline > 0) {
+    const max = state.bets.passline * maxOddsFor(state.point);
+    const add = max - state.bets.passodds;
+    if(add > 0 && state.bankroll >= add) {
+      state.bankroll -= add;
+      state.bets.passodds = max;
+      logEntry(`Added max odds ($${add}) behind Pass Line.`,'info');
+      updateUI(); updateTips();
+    }
+  }
+  if(state.bets.dontpass > 0) {
+    const max = state.bets.dontpass * maxOddsFor(state.point);
+    const add = max - state.bets.dontpassodds;
+    if(add > 0 && state.bankroll >= add) {
+      state.bankroll -= add;
+      state.bets.dontpassodds = max;
+      logEntry(`Added max lay odds ($${add}) behind Don't Pass.`,'info');
+      updateUI(); updateTips();
+    }
+  }
+}
+
+// ── Roll ──
+function rollDice() {
+  const totalBets = totalBetsRiding();
+  if(totalBets === 0 && state.phase==='comeout') {
+    logEntry('Place a bet before rolling!','info');
+    return;
+  }
+
+  state.rolls++;
+  const d1 = Math.ceil(Math.random()*6);
+  const d2 = Math.ceil(Math.random()*6);
+  const total = d1+d2;
+  state.lastD1 = d1; state.lastD2 = d2; state.lastRoll = total;
+
+  // animate
+  const die1el = document.getElementById('die1');
+  const die2el = document.getElementById('die2');
+  die1el.classList.add('rolling'); die2el.classList.add('rolling');
+  setTimeout(() => {
+    die1el.classList.remove('rolling'); die2el.classList.remove('rolling');
+    renderDie('d1', d1); renderDie('d2', d2);
+  }, 500);
+
+  document.getElementById('roll-total').textContent = total;
+  logEntry(`Rolled ${d1} + ${d2} = ${total}`, 'roll');
+
+  setTimeout(() => resolveRoll(total), 520);
+}
+
+function resolveRoll(total) {
+  let winAmount = 0;
+  let loseAmount = 0;
+  const badge = document.getElementById('roll-badge');
+
+  if(state.phase === 'comeout') {
+    // ── Come-out phase ──
+    if(total===7||total===11) {
+      // Natural
+      badge.className = 'roll-result-badge natural';
+      badge.textContent = total===7 ? 'Natural 7!' : 'Natural 11!';
+      const plProfit = state.bets.passline;
+      const dpLoss   = state.bets.dontpass;
+      if(state.bets.passline>0) { winAmount += state.bets.passline*2; state.bets.passline=0; flashZone('zone-passline','win'); }
+      if(state.bets.dontpass>0) { loseAmount += state.bets.dontpass; state.bets.dontpass=0; flashZone('zone-dontpass','lose'); }
+      resolveField(total);
+      const naturalNet = plProfit - dpLoss;
+      logEntry(`Natural ${total}! ${naturalNet >= 0 ? '🟢 You won $'+naturalNet : '🔴 You lost $'+Math.abs(naturalNet)}`, naturalNet >= 0 ? 'win' : 'lose');
+    } else if(total===2||total===3||total===12) {
+      // Craps
+      badge.className = 'roll-result-badge craps';
+      badge.textContent = `Craps ${total}!`;
+      const plStake  = state.bets.passline;
+      const dpStake  = state.bets.dontpass;
+      if(state.bets.passline>0) { loseAmount += state.bets.passline; state.bets.passline=0; flashZone('zone-passline','lose'); }
+      if(state.bets.dontpass>0) {
+        if(total===12) {
+          logEntry(`Rolled 12 — Don't Pass pushes. Bet returned.`, 'info');
+          winAmount += state.bets.dontpass;
+          state.bets.dontpass=0;
+        } else {
+          winAmount += state.bets.dontpass*2;
+          state.bets.dontpass=0;
+          flashZone('zone-dontpass','win');
+          logEntry(`Craps ${total}! 🟢 Don't Pass wins +$${dpStake}`, 'win');
+        }
+      } else if(plStake > 0) {
+        logEntry(`Craps ${total}! 🔴 Pass Line loses -$${plStake}`, 'lose');
+      }
+      resolveField(total);
+    } else {
+      // Point established
+      state.phase = 'point';
+      state.point = total;
+      badge.className = 'roll-result-badge point';
+      badge.textContent = `Point: ${total}`;
+      logEntry(`Point is ${total}. Roll ${total} before 7 to win.`, 'info');
+      document.getElementById('puck').className = 'puck on';
+      document.getElementById('puck').textContent = 'ON';
+      document.getElementById('point-display').textContent = total;
+      document.querySelector(`[data-num="${total}"]`)?.classList.add('is-point');
+      resolveField(total);
+      updateUI(); updateTips(); return;
+    }
+  } else {
+    // ── Point phase ──
+    if(total === state.point) {
+      // Winner!
+      badge.className = 'roll-result-badge winner';
+      badge.textContent = `Winner! ${total}`;
+      // capture amounts before clearing
+      const plProfit    = state.bets.passline;
+      const oddsProfit  = state.bets.passodds > 0 ? oddsWin(state.bets.passodds, state.point) : 0;
+      const dpLoss      = state.bets.dontpass;
+      const dpoLoss     = state.bets.dontpassodds;
+      if(state.bets.passline>0)     { winAmount += state.bets.passline*2; flashZone('zone-passline','win'); }
+      if(state.bets.passodds>0)     { winAmount += state.bets.passodds + oddsProfit; flashZone('zone-passodds','win'); }
+      if(state.bets.dontpass>0)     { loseAmount += state.bets.dontpass; flashZone('zone-dontpass','lose'); }
+      if(state.bets.dontpassodds>0) { loseAmount += state.bets.dontpassodds; flashZone('zone-dontpassodds','lose'); }
+      state.bets.passline=0; state.bets.passodds=0; state.bets.dontpass=0; state.bets.dontpassodds=0;
+      resolvePlaceBets(total);
+      resolveField(total);
+      resolveCome(total);
+      const roundNet = plProfit + oddsProfit - dpLoss - dpoLoss;
+      const parts = [];
+      if(plProfit > 0)   parts.push(`Pass Line +$${plProfit}`);
+      if(oddsProfit > 0) parts.push(`Odds +$${oddsProfit}`);
+      if(dpLoss > 0)     parts.push(`Don't Pass -$${dpLoss}`);
+      if(dpoLoss > 0)    parts.push(`Lay Odds -$${dpoLoss}`);
+      logEntry(`Point ${total} made! ${roundNet >= 0 ? '🟢 +$'+roundNet : '🔴 -$'+Math.abs(roundNet)}${parts.length ? ' ('+parts.join(', ')+')' : ''}`, roundNet >= 0 ? 'win' : 'lose');
+      resetPointPhase();
+    } else if(total===7) {
+      // Seven-out
+      badge.className = 'roll-result-badge seven-out';
+      badge.textContent = 'Seven-Out!';
+      // capture before clearing
+      const plLoss   = state.bets.passline;
+      const oddsLoss = state.bets.passodds;
+      const dpProfit = state.bets.dontpass;
+      const layProfit = state.bets.dontpassodds > 0 ? layOddsWin(state.bets.dontpassodds, state.point) : 0;
+      const placeLoss = [4,5,6,8,9,10].reduce((s,n) => s + state.bets.place[n], 0);
+      const comeLoss  = state.bets.come;
+      if(state.bets.passline>0)     { loseAmount += state.bets.passline; flashZone('zone-passline','lose'); }
+      if(state.bets.passodds>0)     { loseAmount += state.bets.passodds; flashZone('zone-passodds','lose'); }
+      if(state.bets.dontpass>0)     { winAmount += state.bets.dontpass*2; flashZone('zone-dontpass','win'); }
+      if(state.bets.dontpassodds>0) {
+        winAmount += state.bets.dontpassodds + layProfit;
+        flashZone('zone-dontpassodds','win');
+      }
+      [4,5,6,8,9,10].forEach(n => {
+        if(state.bets.place[n]>0) { loseAmount += state.bets.place[n]; flashNumZone(n,'lose'); state.bets.place[n]=0; }
+      });
+      if(state.bets.come>0) { loseAmount += state.bets.come; state.bets.come=0; flashZone('zone-come','lose'); }
+      resolveField(total);
+      state.bets.passline=0; state.bets.passodds=0; state.bets.dontpass=0; state.bets.dontpassodds=0;
+      const roundNet = dpProfit + layProfit - plLoss - oddsLoss - placeLoss - comeLoss;
+      const parts = [];
+      if(plLoss > 0)    parts.push(`Pass -$${plLoss}`);
+      if(oddsLoss > 0)  parts.push(`Odds -$${oddsLoss}`);
+      if(placeLoss > 0) parts.push(`Place -$${placeLoss}`);
+      if(comeLoss > 0)  parts.push(`Come -$${comeLoss}`);
+      if(dpProfit > 0)  parts.push(`Don't Pass +$${dpProfit}`);
+      if(layProfit > 0) parts.push(`Lay Odds +$${layProfit}`);
+      logEntry(`Seven-Out! ${roundNet >= 0 ? '🟢 +$'+roundNet : '🔴 -$'+Math.abs(roundNet)} (${parts.join(', ')})`, roundNet >= 0 ? 'win' : 'lose');
+      resetPointPhase();
+    } else {
+      // Intermediate roll
+      badge.className = 'roll-result-badge point';
+      badge.textContent = `Rolled ${total}`;
+      resolvePlaceBets(total);
+      resolveCome(total);
+      resolveField(total);
+    }
+  }
+
+  // Apply win/loss
+  state.bankroll += winAmount;
+  state.netPnl += (winAmount - loseAmount - (winAmount > 0 ? 0 : 0));
+  // recalc pnl properly
+  recalcPnl(winAmount, loseAmount);
+  if(winAmount > loseAmount) state.wins++;
+  else if(loseAmount > winAmount) state.losses++;
+
+  updateUI(); updateTips();
+}
+
+let startBankroll = 1000;
+function recalcPnl(w, l) {
+  // track net only from settled bets
+  state.netPnl += (w - l);
+}
+
+function resolveField(total) {
+  if(state.bets.field===0) return;
+  const fieldWins = [2,3,4,9,10,11,12];
+  if(fieldWins.includes(total)) {
+    let pay = state.bets.field;
+    if(total===2||total===12) pay = state.bets.field*2;
+    state.bankroll += state.bets.field + pay;
+    state.netPnl += pay;
+    logEntry(`Field wins! +$${pay}`,'win');
+    flashZone('zone-field','win');
+  } else {
+    state.netPnl -= state.bets.field;
+    logEntry(`Field loses -$${state.bets.field}`,'lose');
+    flashZone('zone-field','lose');
+  }
+  state.bets.field=0;
+}
+
+function resolvePlaceBets(total) {
+  if(state.bets.place[total] && state.bets.place[total]>0) {
+    const payout = placePayout(state.bets.place[total], total);
+    state.bankroll += state.bets.place[total] + payout;
+    state.netPnl += payout;
+    logEntry(`Place ${total} wins! +$${payout}`,'win');
+    flashNumZone(total,'win');
+    state.bets.place[total]=0;
+  }
+}
+
+function resolveCome(total) {
+  if(state.bets.come===0) return;
+  if(!state.comePoint) {
+    // Come bet in transit — first roll for it
+    if(total===7||total===11) {
+      state.bankroll += state.bets.come*2;
+      state.netPnl += state.bets.come;
+      logEntry(`Come bet wins on ${total}! +$${state.bets.come}`,'win');
+      flashZone('zone-come','win');
+      state.bets.come=0;
+    } else if(total===2||total===3||total===12) {
+      state.netPnl -= state.bets.come;
+      logEntry(`Come bet craps on ${total}. -$${state.bets.come}`,'lose');
+      flashZone('zone-come','lose');
+      state.bets.come=0;
+    } else {
+      state.comePoint = total;
+      logEntry(`Come point set: ${total}. Come bet wins if ${total} rolls before 7.`,'info');
+    }
+  } else {
+    // Come bet has a point
+    if(total===state.comePoint) {
+      state.bankroll += state.bets.come*2;
+      state.netPnl += state.bets.come;
+      logEntry(`Come point ${state.comePoint} hit! +$${state.bets.come}`,'win');
+      flashZone('zone-come','win');
+      state.bets.come=0; state.comePoint=null;
+    } else if(total===7) {
+      // already handled in seven-out above
+      state.comePoint=null;
+    }
+  }
+}
+
+function oddsWin(amount, point) {
+  if(point===4||point===10) return amount*2;
+  if(point===5||point===9)  return Math.floor(amount*3/2);
+  if(point===6||point===8)  return Math.floor(amount*6/5);
+  return 0;
+}
+
+function layOddsWin(amount, point) {
+  if(point===4||point===10) return Math.floor(amount/2);
+  if(point===5||point===9)  return Math.floor(amount*2/3);
+  if(point===6||point===8)  return Math.floor(amount*5/6);
+  return 0;
+}
+
+function placePayout(amount, num) {
+  if(num===4||num===10) return Math.floor(amount*9/5);
+  if(num===5||num===9)  return Math.floor(amount*7/5);
+  if(num===6||num===8)  return Math.floor(amount*7/6);
+  return 0;
+}
+
+function resetPointPhase() {
+  state.phase='comeout'; state.point=null; state.comePoint=null;
+  document.getElementById('puck').className='puck off';
+  document.getElementById('puck').textContent='OFF';
+  document.getElementById('point-display').textContent='—';
+  document.querySelectorAll('.num-bet-zone').forEach(z=>z.classList.remove('is-point'));
+}
+
+// ── Flashing ──
+function flashZone(id, type) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.classList.add(type==='win'?'winning-flash':'losing-flash');
+  setTimeout(()=>el.classList.remove('winning-flash','losing-flash'),700);
+}
+function flashNumZone(num, type) {
+  const el = document.querySelector(`[data-num="${num}"]`);
+  if(!el) return;
+  el.classList.add(type==='win'?'winning-flash':'losing-flash');
+  setTimeout(()=>el.classList.remove('winning-flash','losing-flash'),700);
+}
+
+// ── Log ──
+function logEntry(msg, type='') {
+  const log = document.getElementById('roll-log');
+  const el = document.createElement('div');
+  el.className = 'log-entry '+type;
+  el.textContent = msg;
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ── Utilities ──
+function totalBetsRiding() {
+  return state.bets.passline + state.bets.dontpass + state.bets.passodds +
+    state.bets.dontpassodds + state.bets.come + state.bets.field +
+    Object.values(state.bets.place).reduce((a,b)=>a+b,0);
+}
+
+function betName(type) {
+  const names = { passline:'Pass Line', dontpass:"Don't Pass", passodds:'Pass Odds',
+    dontpassodds:"Don't Pass Odds", come:'Come', field:'Field' };
+  return names[type] || type;
+}
+
+function betDisplayAmt(val) { return val > 0 ? `$${val}` : '—'; }
+
+function clearBets() {
+  // Return only pre-roll bets (passline/dontpass on comeout, field, place)
+  const refund = state.bets.field; // field is always refundable before roll
+  if(state.phase==='comeout') {
+    state.bankroll += state.bets.passline + state.bets.dontpass + refund;
+    state.bets.passline=0; state.bets.dontpass=0; state.bets.field=0;
+  } else {
+    // In point phase: can remove place bets and field (but not pass/odds once point is set)
+    [4,5,6,8,9,10].forEach(n=>{ state.bankroll+=state.bets.place[n]; state.bets.place[n]=0; });
+    state.bankroll += state.bets.field; state.bets.field=0;
+    logEntry('Cleared place/field bets.','info');
+  }
+  updateUI(); updateTips();
+}
+
+function resetGame() {
+  state.bankroll=1000; state.selectedChip=25; state.phase='comeout'; state.point=null;
+  state.bets={ passline:0, dontpass:0, passodds:0, dontpassodds:0, come:0, field:0, place:{4:0,5:0,6:0,8:0,9:0,10:0} };
+  state.comePoint=null; state.lastRoll=null; state.lastD1=null; state.lastD2=null;
+  state.wins=0; state.losses=0; state.rolls=0; state.netPnl=0;
+  renderDie('d1',null); renderDie('d2',null);
+  document.getElementById('roll-total').textContent='—';
+  resetPointPhase();
+  document.getElementById('roll-badge').className='roll-result-badge empty';
+  document.getElementById('roll-badge').textContent='';
+  const log = document.getElementById('roll-log');
+  log.innerHTML='<div style="font-size:10px;color:#c9a84c99;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;">Roll History</div>';
+  updateUI(); updateTips();
+}
+
+// ── UI Update ──
+function updateUI() {
+  // bankroll
+  document.getElementById('bankroll').textContent='$'+state.bankroll.toLocaleString();
+  document.getElementById('stat-wins').textContent=state.wins;
+  document.getElementById('stat-losses').textContent=state.losses;
+  document.getElementById('stat-rolls').textContent=state.rolls;
+  const pnlEl=document.getElementById('stat-pnl');
+  pnlEl.textContent=(state.netPnl>=0?'+':'')+'$'+Math.round(state.netPnl);
+  pnlEl.className='stat-val '+(state.netPnl>=0?'w':state.netPnl<0?'l':'p');
+
+  // bet amounts
+  document.getElementById('amt-passline').textContent=betDisplayAmt(state.bets.passline);
+  document.getElementById('amt-passline').className='bet-zone-amount'+(state.bets.passline>0?' active':'');
+  document.getElementById('amt-dontpass').textContent=betDisplayAmt(state.bets.dontpass);
+  document.getElementById('amt-dontpass').className='bet-zone-amount'+(state.bets.dontpass>0?' active':'');
+  document.getElementById('amt-passodds').textContent=betDisplayAmt(state.bets.passodds);
+  document.getElementById('amt-passodds').className='bet-zone-amount'+(state.bets.passodds>0?' active':'');
+  document.getElementById('amt-dontpassodds').textContent=betDisplayAmt(state.bets.dontpassodds);
+  document.getElementById('amt-dontpassodds').className='bet-zone-amount'+(state.bets.dontpassodds>0?' active':'');
+  document.getElementById('amt-come').textContent=betDisplayAmt(state.bets.come)+(state.comePoint?` → ${state.comePoint}`:'');
+  document.getElementById('amt-come').className='bet-zone-amount'+(state.bets.come>0?' active':'');
+  document.getElementById('amt-field').textContent=betDisplayAmt(state.bets.field);
+  document.getElementById('amt-field').className='bet-zone-amount'+(state.bets.field>0?' active':'');
+
+  // place bets
+  [4,5,6,8,9,10].forEach(n => {
+    const el=document.getElementById('amt-place'+n);
+    el.textContent=betDisplayAmt(state.bets.place[n]);
+  });
+
+  // zone enabled/disabled
+  const inPoint = state.phase==='point';
+  const hasPass = state.bets.passline>0;
+  const hasDont  = state.bets.dontpass>0;
+
+  setZoneEnabled('zone-passline', !inPoint);
+  setZoneEnabled('zone-dontpass', !inPoint);
+  setZoneEnabled('zone-passodds', inPoint && hasPass);
+  setZoneEnabled('zone-dontpassodds', inPoint && hasDont);
+  setZoneEnabled('zone-come', inPoint);
+
+  // has-bet styling
+  ['passline','dontpass','passodds','dontpassodds','come','field'].forEach(k=>{
+    document.getElementById('zone-'+k)?.classList.toggle('has-bet', state.bets[k]>0);
+  });
+
+  // place bets
+  document.querySelectorAll('.num-bet-zone').forEach(z=>{
+    const n=parseInt(z.dataset.num);
+    z.classList.toggle('has-bet', state.bets.place[n]>0);
+    z.classList.toggle('disabled', !inPoint);
+  });
+
+  // max odds button
+  document.getElementById('btn-maxodds').disabled = !(inPoint && (hasPass||hasDont));
+
+  // odds sidebar
+  document.getElementById('odds-phase').textContent = inPoint ? `Point: ${state.point}` : 'Come-Out';
+  document.getElementById('odds-bets-riding').textContent='$'+totalBetsRiding();
+  if(inPoint&&state.point) {
+    const prob = pointProb(state.point);
+    document.getElementById('odds-winprob').textContent=`${(prob*100).toFixed(1)}% (Pass)`;
+    const ev = calcEV();
+    document.getElementById('odds-ev').textContent = (ev>=0?'+':'')+'$'+ev.toFixed(2);
+  } else {
+    document.getElementById('odds-winprob').textContent='49.3% (Pass)';
+    document.getElementById('odds-ev').textContent='Varies';
+  }
+}
+
+function setZoneEnabled(id, enabled) {
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.classList.toggle('disabled',!enabled);
+}
+
+// ── Probability calculations ──
+function pointProb(pt) {
+  // P(point before 7)
+  const ways = { 4:3, 5:4, 6:5, 8:5, 9:4, 10:3 };
+  const w = ways[pt]||0;
+  return w / (w+6);
+}
+
+function calcEV() {
+  // Simplified EV from current bets outstanding
+  let ev = 0;
+  if(state.bets.passline>0 && state.phase==='point') {
+    const p = pointProb(state.point);
+    ev += state.bets.passline*(2*p-1);
+  }
+  if(state.bets.passodds>0 && state.phase==='point') {
+    // zero house edge
+    const p = pointProb(state.point);
+    const win = oddsWin(state.bets.passodds, state.point);
+    ev += state.bets.passodds*(p*(1+win/state.bets.passodds) - 1);
+  }
+  if(state.bets.field>0) ev -= state.bets.field*0.0556;
+  [4,5,6,8,9,10].forEach(n=>{
+    if(state.bets.place[n]>0) {
+      const edges={4:0.0667,5:0.04,6:0.0152,8:0.0152,9:0.04,10:0.0667};
+      ev -= state.bets.place[n]*(edges[n]||0);
+    }
+  });
+  return ev;
+}
+
+// ── Strategy tips ──
+function updateTips() {
+  const action   = document.getElementById('tip-action');
+  const reason   = document.getElementById('tip-reason');
+  const analysis = document.getElementById('analysis-text');
+
+  const hasPass      = state.bets.passline > 0;
+  const hasDont      = state.bets.dontpass > 0;
+  const hasPassOdds  = state.bets.passodds > 0;
+  const hasDontOdds  = state.bets.dontpassodds > 0;
+  const hasField     = state.bets.field > 0;
+  const hasPlace     = Object.values(state.bets.place).some(v => v > 0);
+  const hasCome      = state.bets.come > 0;
+  const inPoint      = state.phase === 'point';
+  const maxM         = inPoint ? maxOddsFor(state.point) : 0;
+  const maxOddsAmt   = inPoint ? state.bets.passline * maxM : 0;
+
+  // ── COME-OUT PHASE ──
+  if (!inPoint) {
+
+    if (!hasPass && !hasDont && !hasField) {
+      action.className = 'tip-action neutral';
+      action.textContent = '👋 Welcome — Step 1';
+      reason.innerHTML =
+        `<b>Click a chip at the bottom, then click Pass Line to place your first bet.</b><br><br>
+        The Pass Line is the most fundamental bet in craps and the best place for beginners to start.
+        It has a house edge of only 1.41%, meaning for every $100 you bet over time the casino expects to keep just $1.41.
+        That's one of the fairest bets in the entire casino.<br><br>
+        On the very first roll (called the <b>come-out roll</b>), you are rooting for a <b style="color:#52b788">7 or 11</b> to win instantly,
+        and hoping to avoid a <b style="color:#e63946">2, 3, or 12</b> which loses instantly.
+        Any other number (4, 5, 6, 8, 9, or 10) becomes the "Point" and we move to the next phase.`;
+      analysis.textContent = 'No bets placed yet. Select a chip size at the bottom and click Pass Line to get started.';
+      return;
+    }
+
+    if (hasPass && !hasField) {
+      action.className = 'tip-action good';
+      action.textContent = '✅ Great Start — Now Roll';
+      reason.innerHTML =
+        `<b>Your Pass Line bet of $${state.bets.passline} is in play.</b><br><br>
+        Right now you're in the <b>come-out roll</b> phase. Here's what you're rooting for:<br><br>
+        🎲 <b style="color:#52b788">Roll a 7 or 11</b> → You win immediately (pays even money, 1:1).<br>
+        🎲 <b style="color:#e63946">Roll a 2, 3, or 12</b> → You lose immediately ("Craps").<br>
+        🎲 <b style="color:#74b3ce">Roll 4, 5, 6, 8, 9, or 10</b> → That number becomes the "Point." The game continues — you'll need to roll that number again before a 7 to win.<br><br>
+        <b>Tip:</b> Out of 36 possible dice combinations, 8 roll a 7 or 11 (wins), only 4 roll craps (losses), and 24 set a point. The come-out is your friend.`;
+      analysis.innerHTML =
+        `Your Pass Line gives you a <b>49.3% chance</b> of winning each full round — nearly a coin flip, but with the casino having a small built-in edge.
+        If a point is set, your next move will be to click <b>Max Odds</b> to back your bet with zero-edge odds money.`;
+      return;
+    }
+
+    if (hasDont && !hasField) {
+      action.className = 'tip-action good';
+      action.textContent = "✅ Don't Pass — Roll";
+      reason.innerHTML =
+        `<b>Your Don't Pass bet of $${state.bets.dontpass} is in play.</b><br><br>
+        You're betting <em>against</em> the shooter — the opposite side from most players at the table. Here's what you want:<br><br>
+        🎲 <b style="color:#52b788">Roll a 2 or 3</b> → You win immediately.<br>
+        🎲 <b style="color:#f0d060">Roll a 12</b> → Push (tie). Your money is returned, no winner.<br>
+        🎲 <b style="color:#e63946">Roll a 7 or 11</b> → You lose immediately.<br>
+        🎲 <b style="color:#74b3ce">Roll 4, 5, 6, 8, 9, or 10</b> → That becomes the Point. Once in the point phase, you're hoping for a <b>7 to kill the roll</b> before that number repeats.<br><br>
+        <b>Note:</b> Don't Pass has a slightly better edge (1.36%) than Pass Line, but it's a lonely bet — at real casinos, everyone else is usually cheering against you.`;
+      analysis.innerHTML =
+        `Mathematically solid play. The Don't Pass wins more quietly but consistently.
+        If a point is set, you'll have the option to <b>Lay Odds</b> — an additional zero-edge bet that strengthens your position.`;
+      return;
+    }
+
+    if (hasField && !hasPass && !hasDont) {
+      action.className = 'tip-action avoid';
+      action.textContent = '⚠️ Field Bet — Risky';
+      reason.innerHTML =
+        `<b>The Field bet looks attractive, but it's one of the worst bets on the table.</b><br><br>
+        Yes, it covers 7 numbers (2, 3, 4, 9, 10, 11, 12) and only loses on 4 numbers (5, 6, 7, 8).
+        But those 4 losing numbers are the most commonly rolled: <b>5, 6, 7, and 8 account for 20 out of 36 dice combinations</b> — more than half.<br><br>
+        So despite covering more numbers, you lose more often. The house edge on this bet is <b>5.56%</b> — nearly 4x worse than the Pass Line.<br><br>
+        <b>Recommendation:</b> Clear this bet and place a Pass Line instead. The Field is great for excitement, terrible for your bankroll.`;
+      analysis.innerHTML =
+        `At 5.56% house edge, a $${state.bets.field} Field bet costs you an expected <b>$${(state.bets.field * 0.0556).toFixed(2)}</b> per roll on average.
+        That adds up fast. Stick to Pass Line (1.41% edge) and Odds (0% edge) for the best long-term results.`;
+      return;
+    }
+
+    if (hasField && (hasPass || hasDont)) {
+      action.className = 'tip-action avoid';
+      action.textContent = '⚠️ Drop the Field Bet';
+      reason.innerHTML =
+        `<b>Your Pass Line is great — but the Field bet alongside it is hurting you.</b><br><br>
+        The Field has a 5.56% house edge. Every roll, the casino has a much bigger advantage on that portion of your money.
+        It's a one-roll bet that resolves immediately, and it's designed to <em>look</em> like a good deal while quietly draining chips.<br><br>
+        <b>What to do:</b> Click "Clear Bets" to remove the Field and keep your Pass Line. Once a point is set, put that extra money into <b>Odds</b> instead — which has <b>zero house edge</b>.`;
+      analysis.textContent = `You have $${totalBetsRiding()} in total bets riding, but the Field portion is working at 5.56% against you. Reallocate it to Odds after the point is set.`;
+      return;
+    }
+
+  // ── POINT PHASE ──
+  } else {
+
+    const prob    = pointProb(state.point);
+    const probPct = (prob * 100).toFixed(1);
+    const ways    = { 4:3, 5:4, 6:5, 8:5, 9:4, 10:3 };
+    const waysToHit  = ways[state.point];
+    const waysToSeven = 6;
+    const payStr  = oddsPayStr(state.point);
+
+    // Best path: Pass Line + no odds yet
+    if (hasPass && !hasPassOdds && !hasField) {
+      action.className = 'tip-action ok';
+      action.textContent = '💡 Take Odds — Do This Now';
+      reason.innerHTML =
+        `<b>The point is ${state.point}. This is the most important decision in craps.</b><br><br>
+        You need to click <b>"Max Odds"</b> to place an Odds bet behind your Pass Line. Here's why this is so critical:<br><br>
+        ✦ The Odds bet pays at <b>true mathematical odds</b> — the casino takes zero profit on it.<br>
+        ✦ It's the <b>only bet in any casino with 0% house edge</b>. The casino won't advertise it, but it's required to offer it.<br>
+        ✦ You can bet up to <b>${maxM}x your Pass Line ($${maxOddsAmt})</b> in odds on point ${state.point}.<br><br>
+        By taking full odds, you reduce your <em>overall</em> house edge from 1.41% down to about <b>0.37%</b> — one of the best deals in gambling.`;
+      analysis.innerHTML =
+        `Point ${state.point}: there are <b>${waysToHit} ways to roll it</b> vs <b>6 ways to roll a 7</b>.
+        Your win probability is <b>${probPct}%</b>.
+        Odds pay <b>${payStr}</b> — add $${maxOddsAmt} in odds now (click Max Odds) to maximize your position.`;
+      return;
+    }
+
+    // Pass Line + partial odds
+    if (hasPass && hasPassOdds && !hasField) {
+      const coverage = (state.bets.passodds / maxOddsAmt) * 100;
+      if (coverage < 100) {
+        action.className = 'tip-action ok';
+        action.textContent = `📈 Add More Odds (${coverage.toFixed(0)}% of max)`;
+        reason.innerHTML =
+          `<b>You're taking ${coverage.toFixed(0)}% of the maximum odds available.</b><br><br>
+          You can still add up to <b>$${maxOddsAmt - state.bets.passodds} more</b> in odds (max is ${maxM}x your Pass Line = $${maxOddsAmt} total).<br><br>
+          Every dollar you shift from the Pass Line (1.41% edge) to Odds (0% edge) lowers the casino's advantage over you.
+          At full ${maxM}x odds, the blended house edge on your total bet drops to roughly <b>0.37%</b>.<br><br>
+          <b>Tip:</b> Click "Max Odds" to top it off automatically.`;
+        analysis.innerHTML =
+          `Point ${state.point} win probability: <b>${probPct}%</b>.
+          Your current odds bet of $${state.bets.passodds} will pay <b>${payStr}</b> if you hit —
+          topping up to $${maxOddsAmt} would pay <b>$${oddsWin(maxOddsAmt, state.point)}</b> on a win.`;
+      } else {
+        action.className = 'tip-action good';
+        action.textContent = '🏆 Perfect — Optimal Play';
+        reason.innerHTML =
+          `<b>Textbook craps strategy. You're playing as well as mathematically possible.</b><br><br>
+          ✅ Pass Line: $${state.bets.passline} (1.41% house edge)<br>
+          ✅ Pass Odds: $${state.bets.passodds} at full ${maxM}x (0% house edge)<br><br>
+          Your effective house edge across both bets is now approximately <b>0.37%</b>.
+          You've shifted most of your money into the zero-edge Odds, which is exactly what sharp craps players do.<br><br>
+          <b>What to watch for:</b> You need the shooter to roll a <b>${state.point}</b> before a <b>7</b>.
+          There are ${waysToHit} ways to make ${state.point} and 6 ways to make 7.`;
+        analysis.innerHTML =
+          `Win probability: <b>${probPct}%</b>. If you hit, total payout =
+          $${state.bets.passline} (Pass Line, even money) + $${state.bets.passodds + oddsWin(state.bets.passodds, state.point)} (Odds at ${payStr}).
+          This is as good as it gets in craps — just let it ride.`;
+
+        // Suggest Place 6 or 8 if point isn't one of them
+        if (state.point !== 6 && state.point !== 8 && !hasPlace) {
+          const suggest = (state.point !== 6) ? 6 : 8;
+          analysis.innerHTML +=
+            `<br><br><b>Optional next step:</b> Consider adding a <b>Place ${state.point !== 6 ? 6 : 8} bet</b>.
+            Place 6 and 8 have only a 1.52% house edge — the best place bets on the board.
+            They win anytime a 6 or 8 rolls (regardless of the point), keeping more action going between points.`;
+        }
+      }
+      return;
+    }
+
+    // Don't Pass + no odds
+    if (hasDont && !hasDontOdds && !hasField) {
+      action.className = 'tip-action ok';
+      action.textContent = "💡 Lay Odds — Do This Now";
+      reason.innerHTML =
+        `<b>The point is ${state.point}. It's time to Lay Odds behind your Don't Pass.</b><br><br>
+        Laying odds is the Don't Pass version of taking odds — it also carries <b>zero house edge</b>.<br><br>
+        You're betting that a <b>7 will appear before the point (${state.point})</b>.
+        Since 7 is the most common roll (6 ways out of 36), you're actually the favorite right now —
+        but you have to bet more to win less (that's how the casino keeps it fair).<br><br>
+        You can lay up to <b>${maxM}x your Don't Pass ($${state.bets.dontpass * maxM})</b>. Click "Max Odds" to add it automatically.`;
+      analysis.innerHTML =
+        `7 has 6 ways to roll vs ${waysToHit} ways for ${state.point}.
+        You win <b>${(100 - prob * 100).toFixed(1)}% of the time</b> on the point phase — you're the favorite.
+        Lay odds at ${payStr} inverted to lock in the most value.`;
+      return;
+    }
+
+    // Don't Pass + full odds
+    if (hasDont && hasDontOdds && !hasField) {
+      action.className = 'tip-action good';
+      action.textContent = "🏆 Perfect — Don't Pass + Odds";
+      reason.innerHTML =
+        `<b>You're playing the Don't side optimally.</b><br><br>
+        ✅ Don't Pass: $${state.bets.dontpass} (1.36% edge)<br>
+        ✅ Lay Odds: $${state.bets.dontpassodds} (0% edge)<br><br>
+        You need a <b>7 to appear before ${state.point}</b>.
+        The 7 is statistically the most likely single number on any roll — it has 6 combinations vs ${waysToHit} for the point.
+        You're actually in the <b>statistical majority</b> here. The house only got its edge on the original Don't Pass — now you just wait.`;
+      analysis.innerHTML =
+        `Your win probability in this point phase: <b>${(100 - prob * 100).toFixed(1)}%</b>.
+        If a 7 rolls, Don't Pass pays even money + Lay Odds pays proportionally.
+        Effective house edge on your full position: ~<b>0.34%</b> — the very best in craps.`;
+      return;
+    }
+
+    // Field bet in point phase
+    if (hasField) {
+      action.className = 'tip-action avoid';
+      action.textContent = '⚠️ Remove the Field Bet';
+      reason.innerHTML =
+        `<b>The Field bet doesn't interact with the point at all — it's a completely separate one-roll gamble.</b><br><br>
+        Every time you roll, the Field resolves immediately (win or lose) and disappears.
+        At a 5.56% house edge, it's eating into your bankroll much faster than your Pass Line bets.<br><br>
+        <b>Here's the math:</b> If you're betting $${state.bets.field} on the Field per roll,
+        over 50 rolls you'd expect to lose <b>$${(state.bets.field * 0.0556 * 50).toFixed(0)}</b> just on that bet alone.<br><br>
+        <b>Better move:</b> Take that money and add it to your <b>Odds bet</b> instead (zero house edge) or Place 6/8 (1.52% edge).`;
+      analysis.textContent = `Prioritize your $${state.bets.field} Field money going into Odds or Place bets — both are significantly better value per dollar wagered.`;
+      return;
+    }
+
+    // Come bet placed — explain what happens next
+    if (hasCome && !state.comePoint) {
+      action.className = 'tip-action neutral';
+      action.textContent = '🎯 Come Bet In Transit';
+      reason.innerHTML =
+        `<b>Your Come bet of $${state.bets.come} is now in its own mini come-out roll.</b><br><br>
+        Think of it as a personal Pass Line bet that started right now. The very next roll determines your Come point:<br><br>
+        🎲 <b style="color:#52b788">7 or 11</b> → Your Come bet wins instantly!<br>
+        🎲 <b style="color:#e63946">2, 3, or 12</b> → Your Come bet loses.<br>
+        🎲 <b style="color:#74b3ce">Any other number</b> → That becomes your personal Come point. You now need that number to roll again before a 7.<br><br>
+        You can have multiple Come bets active at once, each tracking their own number. This keeps you "working" on many numbers simultaneously.`;
+      analysis.textContent = `Come bets add action during the point phase and behave identically to Pass Line (same 1.41% edge). Good for covering multiple numbers without the worse odds of Place bets.`;
+      return;
+    }
+
+    if (hasCome && state.comePoint) {
+      action.className = 'tip-action neutral';
+      action.textContent = `🎯 Come Point: ${state.comePoint}`;
+      reason.innerHTML =
+        `<b>Your Come bet is locked onto ${state.comePoint}.</b><br><br>
+        You now need <b>${state.comePoint} to roll before a 7</b> for this bet to win — exactly like a Pass Line chasing a point,
+        but it's your own personal side game running in parallel.<br><br>
+        Win probability for ${state.comePoint}: <b>${(pointProb(state.comePoint)*100).toFixed(1)}%</b> per cycle.<br><br>
+        <b>Note:</b> If a 7 rolls (seven-out), both your main Pass Line <em>and</em> your Come bet lose at the same time.
+        Come bets multiply your exposure to seven-outs, so use them deliberately — not as a reflex.`;
+      analysis.textContent = `Running two number-based bets (Pass Line point + Come point ${state.comePoint}) means the seven-out hurts twice. Worth it if you're comfortable with the risk and bankroll to support both.`;
+      return;
+    }
+
+    // No bets at all in point phase
+    if (!hasPass && !hasDont && !hasField && !hasCome && !hasPlace) {
+      action.className = 'tip-action neutral';
+      action.textContent = '🎲 Point Phase — Bet Now';
+      reason.innerHTML =
+        `<b>The point is ${state.point} — you don't have any bets riding.</b><br><br>
+        In the point phase, the following bets open up:<br><br>
+        ✦ <b>Pass Odds</b> – only if you placed a Pass Line bet before. Zero house edge.<br>
+        ✦ <b>Come Bet</b> – acts like a fresh Pass Line starting now. Good for covering extra numbers.<br>
+        ✦ <b>Place 6 or 8</b> – wins anytime a 6 or 8 rolls (not just your point). Best place bets at 1.52% edge.<br><br>
+        <b>For next round:</b> Always place a Pass Line bet before the come-out so you can take Odds once a point is set.`;
+      analysis.textContent = `Tip: the most powerful sequence is Pass Line (come-out) → Max Odds (point phase) → optionally add Place 6 or 8 if they're not your point. That covers the table with the lowest possible house edge.`;
+      return;
+    }
+
+    // Place bets only, no pass line
+    if (hasPlace && !hasPass && !hasDont) {
+      const placedNums = [4,5,6,8,9,10].filter(n => state.bets.place[n] > 0);
+      const edges = { 4:'6.67%', 5:'4.0%', 6:'1.52%', 8:'1.52%', 9:'4.0%', 10:'6.67%' };
+      const edgeList = placedNums.map(n => `${n} (${edges[n]})`).join(', ');
+      action.className = 'tip-action ok';
+      action.textContent = '📊 Place Bets Active';
+      reason.innerHTML =
+        `<b>You have Place bets on: ${placedNums.join(', ')}.</b><br><br>
+        Place bets win <em>immediately</em> any time your number rolls — no need for it to be the Point.
+        They stay up until a 7 rolls (seven-out) or you take them down.<br><br>
+        <b>House edges on your numbers:</b> ${edgeList}<br><br>
+        <b>Best Place bets:</b> 6 and 8 — only 1.52% edge and they roll more often than any other number except 7.
+        <b>Avoid placing 4 and 10</b> if possible (6.67% edge — almost as bad as the Field).`;
+      analysis.innerHTML =
+        `Place bets are a solid complement to Pass Line + Odds.
+        If you don't have a Pass Line bet, add one before the next come-out — otherwise you miss the ability to take zero-edge Odds.`;
+      return;
+    }
+  }
+
+  // Fallback
+  action.className = 'tip-action neutral';
+  action.textContent = 'Keep Playing';
+  reason.textContent = 'Roll the dice to continue. Watch the Strategy Advisor for tips after each roll.';
+  analysis.textContent = '';
+}
+
+function oddsPayStr(point) {
+  if(point===4||point===10) return '2:1';
+  if(point===5||point===9)  return '3:2';
+  if(point===6||point===8)  return '6:5';
+  return '';
+}
+
+// ── Tips toggle ──
+function toggleTips() {
+  state.tipsVisible = !state.tipsVisible;
+  document.getElementById('tips-panel').classList.toggle('hidden', !state.tipsVisible);
+}
+
+// ── Modal ──
+function openModal() { document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalOutside(e) { if(e.target===document.getElementById('modal-overlay')) closeModal(); }
+</script>
+</body>
+</html>
